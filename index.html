@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="description" content="تطبيق دهبك - أسعار الذهب والدولار في السودان مع حاسبة وقائمة متاجر موثوقة">
+    <meta name="theme-color" content="#f59e0b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="دهبك">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=yes">
+    
+    <title>دهبك - أسعار الذهب والدولار</title>
+    
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23f59e0b' width='192' height='192' rx='45'/><circle cx='96' cy='96' r='75' fill='%23FFD700'/><rect x='50' y='50' width='92' height='92' rx='12' fill='%23FFED4E'/></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23f59e0b' width='180' height='180' rx='39'/><circle cx='90' cy='90' r='70' fill='%23FFD700'/><rect x='45' y='45' width='90' height='90' rx='12' fill='%23FFED4E'/></svg>">
+</head>
+<body>
+    <div id="app"></div>
+    
+    <!-- إشعار التحديث -->
+    <div id="update-notification" class="update-notification">
+        <p>نسخة جديدة متاحة</p>
+        <button id="update-button">تحديث الآن</button>
+    </div>
+    
+    <!-- شريط الإنترنت -->
+    <div id="offline-notification" class="offline-notification">
+        <p>❌ لا توجد اتصال إنترنت</p>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // تسجيل Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => {
+                        console.log('Service Worker مسجل:', registration);
+                        
+                        // البحث عن تحديثات كل 6 ساعات
+                        setInterval(() => {
+                            registration.update();
+                        }, 6 * 60 * 60 * 1000);
+                        
+                        // التحقق من التحديثات عند التحميل
+                        registration.update();
+                        
+                        // معالجة التحديثات
+                        registration.addEventListener('updatefound', () => {
+                            const newWorker = registration.installing;
+                            newWorker.addEventListener('statechange', () => {
+                                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                    document.getElementById('update-notification').classList.add('show');
+                                    document.getElementById('update-button').onclick = () => {
+                                        newWorker.postMessage({ type: 'SKIP_WAITING' });
+                                        window.location.reload();
+                                    };
+                                }
+                            });
+                        });
+                    })
+                    .catch(error => console.log('خطأ في Service Worker:', error));
+            });
+        }
+
+        // التحقق من الاتصال بالإنترنت
+        window.addEventListener('online', () => {
+            document.getElementById('offline-notification').classList.remove('show');
+        });
+
+        window.addEventListener('offline', () => {
+            document.getElementById('offline-notification').classList.add('show');
+        });
+
+        // التحقق من الاتصال عند التحميل
+        if (!navigator.onLine) {
+            document.getElementById('offline-notification').classList.add('show');
+        }
+
+        // منع التكبير/التصغير على الهاتف
+        document.addEventListener('gesturestart', (e) => {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,789 @@
+/* =================================================================
+   تطبيق دهبك - Dahabak PWA
+   أسعار الذهب والدولار في السودان
+   ================================================================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+
+html, body {
+    height: 100%;
+    width: 100%;
+    position: fixed;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Arial', sans-serif;
+    background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 50%, #fef3c7 100%);
+    color: #333;
+    direction: rtl;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+#app {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #f59e0b #fff;
+}
+
+#app::-webkit-scrollbar {
+    width: 6px;
+}
+
+#app::-webkit-scrollbar-track {
+    background: #fff;
+}
+
+#app::-webkit-scrollbar-thumb {
+    background: #f59e0b;
+    border-radius: 3px;
+}
+
+/* =================================================================
+   الإشعارات
+   ================================================================= */
+.update-notification,
+.offline-notification {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 1rem;
+    background: #333;
+    color: white;
+    text-align: center;
+    z-index: 10000;
+    transform: translateY(-100%);
+    transition: transform 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    font-weight: 600;
+}
+
+.update-notification.show,
+.offline-notification.show {
+    transform: translateY(0);
+}
+
+.offline-notification {
+    background: #dc2626;
+    color: white;
+}
+
+.offline-notification p {
+    margin: 0;
+}
+
+#update-button {
+    background: white;
+    color: #333;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 0.4rem;
+    cursor: pointer;
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+
+#update-button:active {
+    transform: scale(0.95);
+}
+
+/* =================================================================
+   SPLASH SCREEN
+   ================================================================= */
+.splash-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 50%, #fef3c7 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    animation: fadeSplashOut 0.5s ease-out 3s forwards;
+}
+
+@keyframes fadeSplashOut {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+.splash-content {
+    text-align: center;
+    animation: splashContentIn 0.8s ease;
+}
+
+@keyframes splashContentIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.logo-splash {
+    animation: logoFloat 2.5s ease-in-out infinite;
+    margin-bottom: 2rem;
+}
+
+@keyframes logoFloat {
+    0%, 100% {
+        transform: translateY(0) rotateZ(0deg);
+    }
+    50% {
+        transform: translateY(-25px) rotateZ(2deg);
+    }
+}
+
+.splash-title {
+    font-size: 3.5rem;
+    color: #f59e0b;
+    margin: 1rem 0;
+    font-weight: 900;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.splash-subtitle {
+    font-size: 1.2rem;
+    color: #92400e;
+    margin-bottom: 2.5rem;
+    font-weight: 500;
+}
+
+.splash-loader {
+    display: flex;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 2rem;
+}
+
+.loader-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    animation: dotBounce 1.4s infinite;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+}
+
+.loader-dot:nth-child(1) { animation-delay: -0.32s; }
+.loader-dot:nth-child(2) { animation-delay: -0.16s; }
+.loader-dot:nth-child(3) { animation-delay: 0s; }
+
+@keyframes dotBounce {
+    0%, 80%, 100% {
+        transform: scale(0);
+        opacity: 0.5;
+    }
+    40% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* =================================================================
+   NAVIGATION
+   ================================================================= */
+nav {
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    padding: env(safe-area-inset-top, 0) 0 0 0;
+}
+
+.navbar-container {
+    max-width: 100%;
+    padding: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding-top: max(1rem, calc(1rem + env(safe-area-inset-top)));
+    padding-bottom: max(1rem, calc(1rem + env(safe-area-inset-bottom)));
+}
+
+.navbar-logo {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: #b45309;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.navbar-logo svg {
+    filter: drop-shadow(0 2px 4px rgba(245, 158, 11, 0.2));
+}
+
+.nav-buttons {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    flex-grow: 1;
+}
+
+.nav-btn {
+    padding: 0.6rem 1rem;
+    border: none;
+    border-radius: 0.6rem;
+    cursor: pointer;
+    font-size: 1.1rem;
+    background: rgba(255, 255, 255, 0.2);
+    color: #333;
+    font-weight: 500;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    flex-shrink: 0;
+}
+
+.nav-btn:active {
+    background: rgba(255, 255, 255, 0.4);
+    transform: scale(0.95);
+}
+
+.nav-btn.active {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: white;
+    border-color: #f59e0b;
+    box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35);
+    font-weight: 600;
+}
+
+/* =================================================================
+   CONTAINER
+   ================================================================= */
+.container {
+    max-width: 100%;
+    padding: 2rem 1.5rem;
+    padding-bottom: max(2rem, calc(2rem + env(safe-area-inset-bottom)));
+}
+
+.page {
+    display: none;
+    animation: pageEnter 0.5s ease;
+}
+
+.page.active {
+    display: block;
+}
+
+@keyframes pageEnter {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =================================================================
+   GLASS CARD
+   ================================================================= */
+.glass-card {
+    background: rgba(255, 255, 255, 0.35);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 1.2rem;
+    padding: 2rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.glass-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    transform: rotate(45deg);
+    pointer-events: none;
+}
+
+.glass-card:active {
+    transform: scale(0.98);
+}
+
+/* =================================================================
+   HOME PAGE
+   ================================================================= */
+.clock-section {
+    text-align: center;
+    margin-bottom: 3rem;
+    animation: cardSlideIn 0.6s ease;
+}
+
+@keyframes cardSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.clock-display {
+    font-size: 3.5rem;
+    font-weight: 900;
+    color: #92400e;
+    font-family: 'Monaco', 'Courier New', monospace;
+    margin: 1.5rem 0;
+    letter-spacing: 3px;
+    animation: clockPulse 1s ease-in-out infinite;
+}
+
+@keyframes clockPulse {
+    0%, 100% {
+        text-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
+    }
+    50% {
+        text-shadow: 0 0 16px rgba(245, 158, 11, 0.6);
+    }
+}
+
+.date-display {
+    font-size: 1.15rem;
+    color: #666;
+    font-weight: 500;
+}
+
+.prices-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.price-card {
+    text-align: center;
+    padding: 2.2rem 1.8rem !important;
+    border-radius: 1.2rem;
+    position: relative;
+}
+
+.price-card.usd {
+    background: linear-gradient(135deg, rgba(96, 165, 250, 0.25), rgba(59, 130, 246, 0.15)) !important;
+    border: 1.5px solid rgba(96, 165, 250, 0.3) !important;
+}
+
+.price-card.gold21 {
+    background: linear-gradient(135deg, rgba(253, 224, 71, 0.25), rgba(251, 191, 36, 0.15)) !important;
+    border: 1.5px solid rgba(253, 224, 71, 0.3) !important;
+}
+
+.price-card.gold24 {
+    background: linear-gradient(135deg, rgba(252, 191, 73, 0.25), rgba(245, 158, 11, 0.15)) !important;
+    border: 1.5px solid rgba(252, 191, 73, 0.3) !important;
+}
+
+.price-icon {
+    font-size: 2.8rem;
+    margin-bottom: 0.8rem;
+    display: block;
+    animation: iconBounce 2.5s ease-in-out infinite;
+}
+
+.price-card:nth-child(2) .price-icon {
+    animation-delay: 0.2s;
+}
+
+.price-card:nth-child(3) .price-icon {
+    animation-delay: 0.4s;
+}
+
+@keyframes iconBounce {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+.price-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 0.6rem;
+}
+
+.price-value {
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: #1f2937;
+    margin: 0.8rem 0;
+    letter-spacing: 1px;
+}
+
+.price-unit {
+    font-size: 0.95rem;
+    color: #777;
+    font-weight: 500;
+}
+
+/* =================================================================
+   CALCULATOR
+   ================================================================= */
+.calculator-container {
+    max-width: 550px;
+    margin: 0 auto;
+}
+
+.form-group {
+    margin-bottom: 2rem;
+}
+
+label {
+    display: block;
+    color: #92400e;
+    font-weight: 700;
+    margin-bottom: 0.8rem;
+    font-size: 1.05rem;
+}
+
+.karat-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+}
+
+.karat-btn {
+    padding: 1.2rem;
+    border: 2px solid rgba(245, 158, 11, 0.25);
+    border-radius: 0.8rem;
+    background: rgba(255, 255, 255, 0.4);
+    color: #92400e;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    font-size: 1.05rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.karat-btn:active {
+    transform: scale(0.95);
+}
+
+.karat-btn.active {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: white;
+    border-color: #f59e0b;
+    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35);
+}
+
+.karat-btn small {
+    display: block;
+    font-size: 0.9rem;
+    margin-top: 0.4rem;
+    opacity: 0.95;
+    font-weight: 500;
+}
+
+input[type="number"] {
+    width: 100%;
+    padding: 0.95rem;
+    border: 2px solid #fcd34d;
+    border-radius: 0.7rem;
+    background: rgba(255, 255, 255, 0.5);
+    font-size: 1.05rem;
+    font-weight: 500;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: #333;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+input[type="number"]::placeholder {
+    color: #aaa;
+}
+
+input[type="number"]:focus {
+    outline: none;
+    border-color: #eab308;
+    background: rgba(255, 255, 255, 0.65);
+    box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.15);
+    transform: scale(1.01);
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.btn-calculate {
+    width: 100%;
+    padding: 1.2rem;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: white;
+    border: none;
+    border-radius: 0.7rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.3);
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.btn-calculate:active {
+    transform: scale(0.98);
+}
+
+.result-box {
+    background: rgba(34, 197, 94, 0.18);
+    border: 2px solid #22c55e;
+    border-radius: 0.8rem;
+    padding: 2rem;
+    text-align: center;
+    margin-top: 2.5rem;
+    animation: resultSlideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 8px 20px rgba(34, 197, 94, 0.15);
+}
+
+@keyframes resultSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.result-value {
+    font-size: 2.8rem;
+    font-weight: 900;
+    color: #16a34a;
+    margin: 1rem 0;
+    letter-spacing: 2px;
+}
+
+/* =================================================================
+   STORES
+   ================================================================= */
+.stores-title {
+    text-align: center;
+    font-size: 2.2rem;
+    color: #92400e;
+    margin-bottom: 2.5rem;
+    font-weight: 900;
+    animation: cardSlideIn 0.6s ease;
+}
+
+.stores-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.store-card {
+    padding: 2rem !important;
+    border-radius: 1.2rem;
+}
+
+.store-name {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #92400e;
+    margin-bottom: 1.2rem;
+}
+
+.store-location {
+    color: #666;
+    margin-bottom: 1.5rem;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+.btn-call {
+    display: inline-block;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: white;
+    padding: 0.7rem 1.4rem;
+    border-radius: 0.6rem;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
+    font-size: 1rem;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.btn-call:active {
+    transform: scale(0.95);
+}
+
+/* =================================================================
+   FOOTER
+   ================================================================= */
+footer {
+    background: rgba(255, 255, 255, 0.2);
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 2rem 1.5rem;
+    padding-bottom: max(2rem, calc(2rem + env(safe-area-inset-bottom)));
+    text-align: center;
+    color: #666;
+    margin-top: 4rem;
+    font-weight: 500;
+}
+
+/* =================================================================
+   RESPONSIVE
+   ================================================================= */
+@media (max-width: 768px) {
+    .navbar-container {
+        padding: 0.8rem;
+    }
+
+    .nav-buttons {
+        gap: 0.3rem;
+    }
+
+    .nav-btn {
+        padding: 0.5rem 0.8rem;
+        font-size: 1rem;
+    }
+
+    .container {
+        padding: 1.5rem 1rem;
+    }
+
+    .glass-card {
+        padding: 1.5rem;
+        border-radius: 1rem;
+    }
+
+    .clock-display {
+        font-size: 2.5rem;
+        letter-spacing: 2px;
+    }
+
+    .prices-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    .price-value {
+        font-size: 1.8rem;
+    }
+
+    .stores-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    .karat-buttons {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .stores-title {
+        font-size: 1.8rem;
+        margin-bottom: 2rem;
+    }
+
+    .result-value {
+        font-size: 2.2rem;
+    }
+}
+
+@media (max-width: 480px) {
+    body {
+        font-size: 0.95rem;
+    }
+
+    .navbar-logo {
+        font-size: 1.3rem;
+        gap: 0.4rem;
+    }
+
+    .navbar-logo svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .nav-btn {
+        padding: 0.4rem 0.6rem;
+        font-size: 0.9rem;
+    }
+
+    .clock-display {
+        font-size: 1.8rem;
+        letter-spacing: 1px;
+    }
+
+    .price-value {
+        font-size: 1.6rem;
+    }
+
+    .splash-title {
+        font-size: 2.5rem;
+        letter-spacing: 2px;
+    }
+
+    .container {
+        padding: 1rem 0.8rem;
+    }
+
+    .result-value {
+        font-size: 2rem;
+        letter-spacing: 1px;
+    }
+
+    .update-notification,
+    .offline-notification {
+        padding: 0.8rem 1rem;
+        font-size: 0.9rem;
+    }
+}
